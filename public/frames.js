@@ -2,8 +2,8 @@
 
 (() => {
   const SPOILER_STORAGE_KEY = 'sf_frame_spoiler_shield';
-  const MAX_API_DIM = 1600;
-  const MAX_THUMB_DIM = 360;
+  const MAX_API_DIM = 1024;
+  const MAX_THUMB_DIM = 420;
   const PHI = 0.381966; // 1 - 1/phi
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -462,7 +462,7 @@
       const img = await loadImageElement(rawUrl);
 
       const apiCanvas = resizeImageToCanvas(img, MAX_API_DIM);
-      const apiDataUrl = apiCanvas.toDataURL('image/jpeg', 0.86);
+      const apiDataUrl = apiCanvas.toDataURL('image/jpeg', 0.78);
       const commaIdx = apiDataUrl.indexOf(',');
 
       const thumbCanvas = resizeImageToCanvas(img, MAX_THUMB_DIM);
@@ -967,19 +967,21 @@
     const typeHint = hints.typeHint || (visualData?.detectedType && visualData.detectedType !== 'unknown' ? visualData.detectedType : '');
 
     try {
+      const narrativeImg = (titleHint && state.thumbnail) ? state.thumbnail : state.imageBase64;
       const res = await fetch('/api/frames/analyze/narrative', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ctrl.signal,
         body: JSON.stringify({
-          imageBase64: state.imageBase64,
+          imageBase64: narrativeImg,
           mimeType: state.mimeType,
           titleHint,
           yearHint,
           typeHint,
           visualSummary: visualData?.sceneSummary || '',
           directorHint: hints.directorHint || '',
-          modelOverride
+          modelOverride,
+          thinkingLevel: (['low', 'medium', 'high'].includes(localStorage.getItem('sf_frame_thinking_level')) ? localStorage.getItem('sf_frame_thinking_level') : 'low')
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -1070,7 +1072,7 @@
         ? [visual.detectedTitle, visual.detectedYear ? `(${visual.detectedYear})` : ''].filter(Boolean).join(' ')
         : '';
       if (detected) {
-        chip.textContent = visual.confidence ? `${detected} · ${visual.confidence}` : detected;
+        chip.textContent = detected;
         chip.classList.remove('hidden');
       } else {
         chip.classList.add('hidden');
@@ -2481,6 +2483,28 @@
         }
       });
     });
+
+    const thinkBtn = $('frame-thinking-btn');
+    if (thinkBtn) {
+      const levels = ['low', 'medium', 'high'];
+      const labels = { low: 'Low', medium: 'Med', high: 'High' };
+      const syncThinkBtn = (lvl) => {
+        thinkBtn.textContent = labels[lvl] || 'Low';
+        thinkBtn.classList.toggle('is-medium', lvl === 'medium');
+        thinkBtn.classList.toggle('is-high', lvl === 'high');
+      };
+      let curThink = 'low';
+      try {
+        const stored = localStorage.getItem('sf_frame_thinking_level');
+        if (levels.includes(stored)) curThink = stored;
+      } catch { curThink = 'low'; }
+      syncThinkBtn(curThink);
+      thinkBtn.addEventListener('click', () => {
+        curThink = levels[(levels.indexOf(curThink) + 1) % levels.length];
+        try { localStorage.setItem('sf_frame_thinking_level', curThink); } catch { /* ignore */ }
+        syncThinkBtn(curThink);
+      });
+    }
 
     $('frame-model-select')?.addEventListener('change', async (e) => {
       const nextModel = e.target.value;
