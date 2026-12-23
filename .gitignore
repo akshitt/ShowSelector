@@ -1,0 +1,15 @@
+# Local user data & API keys (never commit)
+data/
+.env
+.env.*
+!.env.example
+
+# Separate local project
+VideoUpscaler/
+
+# Dependencies & OS/temp files
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+  "name": "showselector",
+  "version": "1.0.0",
+  "description": "Serializd-inspired synced movie & TV show companion with dynamic poster-driven theming, aggregated ratings, and critic review links.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
